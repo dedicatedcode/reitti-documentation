@@ -32,5 +32,8 @@ markdown_extensions:
 extra_css:
   - assets/css/styles.css
   - assets/css/compare-slider.css
+  - assets/css/gallery.css
 extra_javascript:
   - assets/js/compare-slider.js
+
+dev_addr: 127.0.0.1:8008

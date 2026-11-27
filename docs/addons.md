@@ -11,11 +11,13 @@ Next to the integrations built into Reitti, there is a collection of companion t
 own or are not tied into any specific version of Reitti, so they are kept out of the main repository.
 
 They are entirely optional: each of them works against a running Reitti instance or produces data for it, so you can
-use them with any version of Reitti. Currently there are two of them:
+use them with any version of Reitti. Currently there are four of them:
 
 | Add-on                                                          | Description                                                                                          |
 |-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
 | [reitti-device-sync](#reitti-device-sync)                       | Auto-uploads new GPX/FIT recordings from USB-attached GPS devices whenever you plug them in          |
+| [Transit positions extension](#transit-positions-extension)      | Live and schedule-estimated buses and trains with 3D models                                          |
+| [Overlay extension](#overlay-extension)                         | Time-windowed GPX/GeoJSON overlays with per-track colours                                            |
 | [GPX Test Data Generator](#gpx-test-data-generator)             | Interactive web tool to create, import, edit and randomize realistic GPX test data                    |
 
 ## reitti-device-sync
@@ -56,6 +58,32 @@ attributed to the right tracker.
 
 The full installation, configuration and troubleshooting guide is in the
 [reitti-device-sync README](https://github.com/dedicatedcode/reitti-addons/blob/main/device-sync/README.md).
+
+## Transit positions extension
+
+The [GTFS-RT extension](https://github.com/dedicatedcode/reitti-addons/tree/main/gtfs-rt-extension) adds live and
+schedule-estimated buses, trams and trains to the map. Its Germany profile combines the nationwide GTFS.de TripUpdates
+feed with live vehicle feeds for Berlin and Münster, and renders the vehicles as 3D models. Positions that come from a
+schedule are predictions, not measured GPS.
+
+Regional GTFS feeds that contain `shapes.txt` are loaded on demand when the map viewport intersects the region and the
+zoom is high enough. Once matched to the national trips, the regional route geometry stays applied in memory. When the
+region goes idle after `REGION_SHAPES_IDLE_TIMEOUT_MS` (24 hours by default), demand tracking stops but the matched
+geometry is kept, so returning to the region does not fall back to straight lines between stops or rebuild the match.
+The downloaded ZIP stays in the mounted cache volume and is reused after a restart.
+
+Follow the [extension README](https://github.com/dedicatedcode/reitti-addons/blob/main/gtfs-rt-extension/README.md) for
+Docker Compose, configuration, regional feeds and coverage details.
+
+## Overlay extension
+
+The [Overlay extension](https://github.com/dedicatedcode/reitti-addons/tree/main/overlay-extension) shows time-windowed
+GPX and GeoJSON overlays on Reitti's map. Upload a track, plan or event map, give it a validity window, and it appears
+while it is valid. It supports per-overlay time zones and per-feature colours and widths, stores everything as JSON
+files, and exposes one stable Reitti layer that filters overlays by date and viewport.
+
+See the [Overlay extension README](https://github.com/dedicatedcode/reitti-addons/blob/main/overlay-extension/README.md)
+for setup and usage.
 
 ## GPX Test Data Generator
 

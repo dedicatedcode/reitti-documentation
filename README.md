@@ -6,6 +6,8 @@ This repository contains the documentation for [Reitti](https://www.dedicatedcod
 
 You can find the online version of the Reitti documentation at <https://www.dedicatedcode.com/projects/reitti/latest/>
 
+For an LLM-oriented guide to building a new map extension, download [llm.txt](llm.txt) from this repository.
+
 ## Contents
 - [Building Locally](#building-locally)
 - [Versioning](#versioning)
