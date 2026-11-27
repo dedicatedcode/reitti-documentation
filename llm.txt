@@ -1,0 +1,478 @@
+# Reitti map extensions — authoring guide for LLMs
+
+You are building a new map extension for Reitti. This file is the shortest path from zero to a
+registered layer, with a complete minimal example and the traps that the full documentation does not
+always make obvious.
+
+Full documentation lives in `docs/map-extensions/` (links at the end). Read this file first; open the
+full pages only when you need details.
+
+## 1. Mental model
+
+Reitti is a Java/Spring application, but extensions are **not** Java plugins. An extension is a
+separate HTTP service:
+
+```
+Reitti server ── GET manifest ──► your service
+      │          GET layer data ──► your service
+      │          GET assets     ──► your service
+      ▼
+User's browser (deck.gl)  ──► Reitti proxy ──► your service
+```
+
+- Reitti fetches the manifest, layer data and assets **server-side**. The browser never calls your
+  service directly.
+- CORS is not required.
+- Your bearer token never reaches the browser.
+- An administrator registers the extension in **Settings > Map Extensions**. Individual users enable
+  each layer in the map's **Extension Layers** control.
+- Layer enablement is stored per browser in `localStorage`, keyed by `extensionId:layerId`. Keep layer
+  IDs stable.
+
+There is no extension-owned settings page inside Reitti. If your extension needs uploads or
+configuration, ship its own small web UI.
+
+## 2. The ten-minute path
+
+1. Serve a JSON manifest at `/reitti-extension.json`.
+2. Implement the layer endpoint(s) it declares.
+3. Run the service on a port the Reitti server can reach.
+4. Add the hostname to `reitti.extensions.allowed-hosts` if it is private/local.
+5. Register the base URL (Reitti appends `/reitti-extension.json`) or a full manifest URL.
+6. Enable the layer once in the map.
+7. Test the manifest and data with `curl` before touching the browser.
+
+## 3. Complete minimal example
+
+A zero-dependency Node 22 service with one static `PathLayer`. Save as `server.mjs`:
+
+```js
+import { createServer } from "node:http";
+
+const manifest = {
+  id: "hello-extension",
+  name: "Hello Extension",
+  version: "1.0.0",
+  description: "A single example route",
+  icon: "icon.svg",
+  layers: [
+    {
+      id: "route",
+      name: "Example route",
+      type: "static",
+      protocol: "http",
+      endpoint: "route.geojson",
+      renderer: "PathLayer",
+      format: "geojson",
+      placement: "below-paths",
+      assets: { lineColor: [217, 164, 65, 220], lineWidth: 4 }
+    }
+  ]
+};
+
+const data = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: { name: "Example route", lineColor: "#d9a441", lineWidth: 4 },
+      geometry: {
+        type: "LineString",
+        coordinates: [[13.40, 52.51], [13.41, 52.52], [13.42, 52.53]]
+      }
+    }
+  ]
+};
+
+const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <path d="M4 25c5-2 3-9 8-10s4-7 9-7 5 2 7 1" fill="none" stroke="#d9a441" stroke-width="3"/>
+</svg>`;
+
+function send(response, contentType, body) {
+  response.writeHead(200, {
+    "content-type": contentType,
+    "content-length": Buffer.byteLength(body),
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  });
+  response.end(body);
+}
+
+const server = createServer((request, response) => {
+  const url = new URL(request.url, "http://localhost");
+  if (url.pathname === "/reitti-extension.json") {
+    send(response, "application/json; charset=utf-8", JSON.stringify(manifest));
+    return;
+  }
+  if (url.pathname === "/route.geojson") {
+    send(response, "application/geo+json; charset=utf-8", JSON.stringify(data));
+    return;
+  }
+  if (url.pathname === "/icon.svg") {
+    send(response, "image/svg+xml; charset=utf-8", icon);
+    return;
+  }
+  response.writeHead(404, { "content-type": "text/plain" });
+  response.end("not found");
+});
+
+server.listen(8090, "0.0.0.0", () => {
+  console.log("Manifest: http://localhost:8090/reitti-extension.json");
+});
+```
+
+Run it:
+
+```bash
+node server.mjs
+curl -i http://localhost:8090/reitti-extension.json
+curl -i -H 'Accept: application/geo+json' 'http://localhost:8090/route.geojson?date=2026-01-01'
+```
+
+Container:
+
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY server.mjs .
+USER node
+EXPOSE 8090
+CMD ["node", "server.mjs"]
+```
+
+Register `http://<host>:8090` in Reitti. Then enable **Example route** once in the map.
+
+Notes:
+
+- `properties.lineColor` / `properties.lineWidth` enable per-feature styling. The `assets` values
+  are the fallback when a feature omits them.
+- The data endpoint is `static`, so Reitti caches it for five minutes. Use `polling` for data that
+  changes or has time windows.
+- Absolute `http://`/`https://` URLs are fine; relative URLs are resolved against the manifest URL.
+
+## 4. Manifest essentials
+
+Root object (max 1 MiB):
+
+```json
+{
+  "$schema": "https://reitti.dev/schemas/extension-manifest.v1.json",
+  "id": "my-extension",
+  "name": "My Extension",
+  "version": "1.0.0",
+  "description": "What it shows",
+  "icon": "icon.svg",
+  "layers": []
+}
+```
+
+| Key | Rules |
+|---|---|
+| `id` | 1–64 chars, `[A-Za-z0-9][A-Za-z0-9_-]*`, unique across registrations |
+| `name` | 1–256 chars |
+| `version` | 1–64 chars, informational only |
+| `description` | up to 1000 chars |
+| `icon` | optional, `image/*`, fetched through Reitti's asset proxy |
+| `layers` | up to 50 entries; exceeding 50 rejects the whole manifest |
+
+Layer:
+
+```json
+{
+  "id": "my-layer",
+  "name": "My layer",
+  "description": "Optional tooltip/description",
+  "type": "static | polling",
+  "protocol": "http",
+  "endpoint": "layers/my-layer.geojson",
+  "pollIntervalMs": 15000,
+  "pollTrigger": "interval | viewport | both",
+  "renderer": "PathLayer | PolygonLayer | IconLayer | ScenegraphLayer | BitmapLayer",
+  "format": "geojson | json | gpx | image",
+  "dataPath": "vehicles",
+  "minZoom": 0,
+  "staleAfterMs": 60000,
+  "placement": "behind-buildings | above-buildings | below-paths | top",
+  "zIndex": 0,
+  "assets": {},
+  "mapping": {}
+}
+```
+
+- `pollIntervalMs` is only valid for `polling`; 1000–86400000 ms. Default 30000.
+- `static` is fetched when enabled, when the selected date changes, and on page load. It is cached
+  for five minutes by the proxy and for the page session by the browser.
+- `polling` with `interval` fetches immediately and then every interval. No viewport params.
+- `polling` with `viewport` fetches on map movement/resize and date changes. No interval.
+- `polling` with `both` combines both; it also receives `bbox`/`zoom` on interval polls.
+- `minZoom` hides the layer below that zoom.
+- `placement` controls the stack: `behind-buildings` < buildings < `above-buildings` < labels <
+  `below-paths` < Reitti's own layers < `top`. Default `top`.
+- `zIndex` orders layers within the same placement.
+- `version` is informational; layer changes are detected by comparing the stored layer JSON, not the
+  version string.
+
+Renderer/format combinations:
+
+| Renderer | Formats | Notes |
+|---|---|---|
+| `PathLayer` | `geojson`, `json`, `gpx` | Lines only |
+| `PolygonLayer` | `geojson`, `json` | Polygons only |
+| `IconLayer` | `json`, `geojson`, `gpx` | Use `dataPath` + `mapping` |
+| `ScenegraphLayer` | `json` | Requires `assets.modelUrl` |
+| `BitmapLayer` | `image` | Requires `assets.bounds` |
+
+## 5. Data endpoint contract
+
+Request headers from Reitti:
+
+- `Accept` matching the format.
+- `Cache-Control: no-cache`.
+- `Authorization: Bearer <token>` only when configured **and** the target has the same origin as the
+  manifest URL.
+
+Query parameters:
+
+| Param | Sent when | Format |
+|---|---|---|
+| `date` | a map day is selected (normally the current day) | `YYYY-MM-DD` |
+| `bbox` | `polling` + `viewport` or `both` | `west,south,east,north`, six decimals |
+| `zoom` | viewport/both | integer 0–30 |
+| `width` | viewport/both | integer 1–4096 |
+| `height` | viewport/both | integer 1–4096 |
+
+Reitti appends parameters to your endpoint and keeps existing query parameters. If your endpoint
+already has a key such as `bbox`, Reitti will not override it.
+
+Response requirements:
+
+- HTTP `2xx`.
+- Correct `Content-Type`:
+  - JSON/GeoJSON: `application/json`, `application/geo+json`, `application/*+json`.
+  - GPX: `application/gpx+xml`, `application/xml`, `text/xml`.
+  - Image: `image/*`.
+- Body within 5 MiB by default (`reitti.extensions.data-max-bytes`).
+- Complete within 10 seconds by default.
+- Missing/empty content types are rejected.
+- Redirects are not followed; return the final content directly.
+- Return an empty `FeatureCollection` for dates/areas you do not support; do not return 404.
+
+Manifests are limited to 1 MiB and assets to 10 MiB by default.
+
+Proxy caching:
+
+- Polling: `max(1 s, min(pollIntervalMs, 30 s))`.
+- Static: 5 minutes.
+- Concurrent identical requests are coalesced.
+- The browser response is `Cache-Control: no-store`; your own cache headers do not control Reitti's
+  proxy.
+
+Errors:
+
+| Upstream | Browser sees |
+|---|---|
+| timeout | 504 |
+| body too large | 413 |
+| wrong content type | 415 |
+| other non-2xx | 502 |
+
+A `401`, `403`, `404`, or `410` from the proxy makes the browser refresh the extension catalogue.
+
+## 6. Styling, labels and popups
+
+`assets` are the defaults:
+
+- `PathLayer` / `PolygonLayer`: `lineColor`, `lineWidth`, `fillColor`.
+- `IconLayer`: `iconUrl`, `iconSize`, `labelMinZoom`, `labelColor`, `labelField` in `mapping`.
+- `ScenegraphLayer`: `modelUrl`, `scale`, `models`, `mapping.modelField`.
+- `BitmapLayer`: `bounds`, `opacity`.
+
+Per-feature styling for `PathLayer` / `PolygonLayer`:
+
+| Property | Renderer | Accepted |
+|---|---|---|
+| `lineColor` | Path, Polygon | `[r,g,b]`, `[r,g,b,a]`, `#rrggbb`, `#rrggbbaa` |
+| `fillColor` | Polygon | same |
+| `lineWidth` | Path, Polygon | 0–64 px |
+
+Missing or invalid values fall back to `assets`. GPX has no properties and always uses `assets`.
+
+Important limitations:
+
+- `PathLayer` and `PolygonLayer` have **no labels and no click popups**. Only `IconLayer` and
+  `ScenegraphLayer` support `mapping.details` popups and labels.
+- A renderer silently ignores geometry it does not draw: `PathLayer` drops polygons; `PolygonLayer`
+  drops lines. Split mixed data into separate layers or convert polygons to line rings.
+- GeoJSON `properties` are only used for the style values above; they do not style other renderers.
+
+## 7. Entity layers (`IconLayer`, `ScenegraphLayer`)
+
+JSON shape:
+
+```json
+{
+  "vehicles": [
+    {
+      "id": "v1",
+      "lon": 13.405,
+      "lat": 52.518,
+      "bearing": 87,
+      "label": "M4",
+      "model": "tram",
+      "color": [213, 94, 0, 255],
+      "updatedAt": "2026-11-23T08:20:15.000Z",
+      "previousLon": 13.401,
+      "previousLat": 52.517,
+      "previousBearing": 84,
+      "previousUpdatedAt": "2026-11-23T08:20:00.000Z"
+    }
+  ]
+}
+```
+
+`dataPath: "vehicles"`, then `mapping`:
+
+- `idField` (strongly recommended for animation and selection)
+- `coordinateField`: `["lon","lat"]` or with altitude
+- `headingField`: clockwise degrees from north
+- `labelField`, `labelColorField`
+- `modelField`, `colorField`
+- `previousCoordinateField`, `previousHeadingField`, `previousTimestampField`
+
+Provide the `previous*` fields for time-based positions. Reitti uses them to animate entities that
+appear for the first time and to catch up smoothly when the browser tab becomes visible again after
+being hidden. Without them, a new or resumed entity is shown stationary or snaps to the new position.
+`previousTimestampField` controls the first animation duration, clamped between 500 ms and the poll
+interval.
+
+Popups use `mapping.details` (`titleFields`, `status`, `rows`). `staleAfterMs` removes entities whose
+top-level `updatedAt` is older than the cutoff. Entities without `updatedAt` are kept.
+
+## 8. Time windows, live data, and the manifest trap
+
+There is **no time-of-day or time-zone parameter**. Reitti sends only `date`, and it is the
+**browser-local selected day**. If you need minute-accurate visibility:
+
+- Evaluate the current time in your own process, using a configured or per-item IANA time zone.
+- Use a `polling` layer with `pollTrigger: "both"` and a 10–30 s interval. Reitti will poll while the
+  map is open and send `date` plus the viewport.
+- Polling pauses while the browser tab is hidden. On return Reitti requests fresh data immediately:
+  it continues from the last rendered position for short absences, and uses the payload's `previous*`
+  fields to animate from the last server-reported position after longer absences. Without those
+  fields it snaps to the new position.
+- Accept that activation is delayed by roughly the poll interval plus the proxy cache (≤30 s).
+- Do not use `static` for time-windowed data; it is cached for five minutes.
+- Keep the layer's `endpoint` and IDs stable. Reitti stores a **snapshot** of the manifest and does
+  not re-fetch it automatically. An administrator must press **Refresh** after any manifest change.
+- The robust pattern is **one stable layer** whose data endpoint filters a growing collection by
+  viewport/date/now. This avoids a Refresh on every data change. Adding one layer per item forces an
+  admin Refresh and can hit the 50-layer cap.
+
+If the extension's host/port changes, re-register or refresh it: relative URLs are resolved and
+stored as absolute at registration time.
+
+## 9. Registration and networking
+
+- The settings form accepts a **base URL**. A missing scheme is treated as `http://`, and
+  `/reitti-extension.json` is appended unless the path already ends in `.json`. A full manifest URL
+  also works.
+- Private/loopback hosts must be listed by **hostname** in `reitti.extensions.allowed-hosts`
+  (`REITTI_EXTENSIONS_ALLOWED_HOSTS` in Docker). No scheme, port, or path. Matching is
+  case-insensitive.
+- In Docker, `localhost` inside the Reitti container is Reitti itself. Use the Compose service name,
+  for example `http://my-extension:8090`.
+- Redirects are not followed. TLS certificates must be trusted by the Reitti JVM.
+- The extension sees the viewport and selected date. It does **not** receive the user's identity,
+  Reitti API token, location history, or browser cookies.
+- The bearer token is sent only to the manifest's origin. Assets on another origin are fetched
+  without it.
+- Only administrators can register/edit/refresh/delete extensions.
+
+## 10. Recommended architecture
+
+- One stable layer per renderer/style, filtering data server-side by `date` and `bbox`.
+- Environment variables for configuration; no hardcoded hostnames in the manifest.
+- A `/health` endpoint for your own Docker healthcheck. Reitti does not require or call it.
+- A file store instead of a database if the data is small; atomic writes; a volume for persistence.
+- A manifest that is byte-stable across data changes. Never put item names, counts, or dynamic
+  validity strings in the manifest.
+- Docker image plus bare-metal instructions; version the image.
+- Tests with `curl` and the same parameters Reitti sends.
+
+Reference implementations in `reitti-addons`:
+
+- `overlay-extension/` — one stable `PathLayer`, time-windowed GPX/GeoJSON, date/bbox filtering,
+  file store, own admin UI, per-feature colours.
+- `gtfs-rt-extension/` — polling entity layers, `IconLayer`/`ScenegraphLayer`, GLB assets, previous
+  positions, live/estimated status.
+
+## 11. Testing and troubleshooting
+
+Test from the Reitti host:
+
+```bash
+curl -i https://example.com/reitti-extension.json
+curl -i -H 'Accept: application/geo+json' \
+  'https://example.com/route.geojson?bbox=13.2,52.35,13.65,52.65&zoom=12&width=1280&height=720&date=2026-11-23'
+```
+
+In the browser, data requests go to:
+
+```
+/api/v1/extensions/{registrationId}/layers/{layerId}/data
+```
+
+| Symptom | Likely cause |
+|---|---|
+| registration rejected: private/local address | add the hostname to `reitti.extensions.allowed-hosts` |
+| registration rejected: HTTP 3xx | redirects are not followed; use the final URL |
+| manifest rejected as invalid JSON | wrong content type or HTML error page |
+| content-type error | return the content type matching the declared `format` |
+| layer empty | wrong `dataPath`, `coordinateField`, `minZoom`, or a `date` filter |
+| layer stale/expired | a poll failed; check the endpoint and `staleAfterMs` |
+| entities jump or freeze after a tab switch | provide `idField` and the `previous*` fields; return current positions on refresh |
+| changes to the manifest do not appear | press **Refresh** in the extension settings |
+| unsupported layer | `streaming`, `websocket`, or `sse`; only static/polling HTTP layers load |
+| icons/models missing | asset URL unreachable or wrong content type |
+| layer above buildings | use `placement: "behind-buildings"` and a style with 3D buildings |
+
+## 12. Known documentation gaps and contract gotchas
+
+These are the issues worth remembering when the prose docs are vague:
+
+1. **No time or timezone in the data contract.** Only `date` is sent, and it is the browser-local
+   selected day. Minute precision must come from your own clock/time zone and polling.
+2. **The manifest is a snapshot.** It is not re-fetched automatically. Any change to layer names,
+   IDs, count, or assets requires an admin Refresh. Data-only changes do not.
+3. **50-layer hard cap.** Exceeding it rejects the whole manifest, not just the extra layers.
+4. **5 MiB per layer response.** Use viewport filtering, `minZoom`, simplification, or split layers.
+5. **Per-feature styling is a `PathLayer`/`PolygonLayer` extension.** Entity layers use
+   `mapping.colorField`; `BitmapLayer` has no per-feature style.
+6. **Mixed geometry is silently ignored.** `PathLayer` drops polygons; `PolygonLayer` drops lines.
+7. **`PathLayer`/`PolygonLayer` have no labels/popups.** Clicking a path does nothing by default.
+8. **Relative manifest URLs become absolute** at registration. Moving the service host requires
+   re-registering or refreshing.
+9. **`allowed-hosts` matches hostnames only.** A port in the setting is ignored/does not match.
+10. **`static` is cached for five minutes.** It cannot represent minute-level validity windows.
+11. **No server push.** Streaming is parsed but not loaded. There is no way for the extension to tell
+    Reitti that the manifest changed.
+12. **Layer enablement is per browser.** New layers default to off; users must enable them. Stable
+    layer IDs preserve the preference across refreshes.
+13. **Asset URLs are restricted.** Only declared asset fields may contain remote URLs; other
+    URL-looking strings in `assets`/`mapping` are rejected by sanitization.
+14. **The extension sees viewport/date.** Only register extensions you trust.
+
+## 13. Full documentation
+
+Source pages:
+
+- `docs/map-extensions/index.md` — overview, registration, permissions, loading flow.
+- `docs/map-extensions/available-extensions.md` — first-party extensions with repository links and screenshots.
+- `docs/map-extensions/creating-an-extension.md` — step-by-step walkthrough.
+- `docs/map-extensions/manifest-reference.md` — every manifest, layer, asset and mapping key.
+- `docs/map-extensions/data-contract.md` — request parameters, formats, per-feature styling, caching.
+- `docs/map-extensions/examples.md` — complete manifests and payloads for every renderer.
+- `docs/map-extensions/security-and-limits.md` — allowed hosts, tokens, limits, troubleshooting.
+
+Published docs: <https://www.dedicatedcode.com/projects/reitti/map-extensions/>
+Repository: <https://github.com/dedicatedcode/reitti-documentation>
