@@ -97,7 +97,7 @@ You can monitor your location tracking reliability using [Uptime Kuma](https://g
 4. In the **JSON Query Expression** field, enter the expression that calculates the age of the latest point in seconds:
    
    ```
-   $floor(($toMillis($now()) - $toMillis(point.timestamp))/1000
+   $floor(($toMillis($now()) - measurements.timestampMs)/1000
    ```
    
 5. Set the **Condition** to **less than** and enter a value that defines your acceptable freshness window. For example, to alert if no fresh location data has arrived in the last 10 minutes:
