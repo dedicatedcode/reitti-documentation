@@ -1376,7 +1376,7 @@
 <script>
     const updatedAt = document.getElementById("updated_at");
     if (updatedAt) {
-        const date = new Date('2026-11-17T09:20:57+01:00');
+        const date = new Date('2026-11-28T17:26:40+01:00');
         updatedAt.textContent = date.toLocaleDateString();
     }
 </script>
@@ -1471,7 +1471,7 @@ curl https://your-reitti-instance/api/v1/latest-location?token=your-api-token
 <ol>
 <li>In the <strong>JSON Query Expression</strong> field, enter the expression that calculates the age of the latest point in seconds:</li>
 </ol>
-<p><code>$floor(($toMillis($now()) - $toMillis(point.timestamp))/1000</code></p>
+<p><code>$floor(($toMillis($now()) - measurements.timestampMs)/1000</code></p>
 <ol>
 <li>Set the <strong>Condition</strong> to <strong>less than</strong> and enter a value that defines your acceptable freshness window. For example, to alert if no fresh location data has arrived in the last 10 minutes:</li>
 </ol>
@@ -1481,6 +1481,60 @@ curl https://your-reitti-instance/api/v1/latest-location?token=your-api-token
 </ol>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/uptime-kuma-check.png" data-title="Uptime Kuma JSON Query configuration" data-desc-position="bottom"><img alt="Uptime Kuma JSON Query configuration" src="../../img/uptime-kuma-check.png"></a></p>
 <p>If no recent location data is available, the calculated age will exceed your threshold and Uptime Kuma will trigger an alert.</p>
+<h4 id="prometheus-json-exporter">Prometheus JSON Exporter</h4>
+<p>Location tracking monitoring can be archived with <a href="https://prometheus.io/">Prometheus</a> and <a href="https://github.com/prometheus-community/json_exporter">JSON Exporter</a> as well.</p>
+<p><code>json.yml</code>:</p>
+<pre class="codehilite"><code class="language-yaml">modules:
+  reitti_location:
+    metrics:
+    - name: reitti_location_accuracy
+      help: Location fix accuracy in meters
+      valuetype: gauge
+      path: "{.point.accuracyMeters}"
+    - name: reitti_location_timestamp
+      help: Unix timestamp of the last location fix in milliseconds
+      valuetype: gauge
+      path: "{.measurements.timestampMs}"
+</code></pre>
+
+<p><code>prometheus.yml</code>:</p>
+<pre class="codehilite"><code class="language-yaml">scrape_configs:
+- job_name: reitti_location
+  metrics_path: /probe
+  params:
+      module: [reitti_location]
+  static_configs:
+    - targets:
+      - "https://your-reitti-instance/api/v1/latest-location?token=your-api-token"
+      labels:
+        user: 'optional-username'
+  relabel_configs:
+    - source_labels: [__address__]
+      target_label: __param_target
+    - target_label: __address__
+      replacement: 127.0.0.1:7979
+</code></pre>
+
+<p><code>alert.rules.yml</code>:</p>
+<pre class="codehilite"><code class="language-yaml">groups:
+- name: reitti.rules
+  rules:
+  - alert: ReittiLocationFixStale
+    expr: (time() - reitti_location_timestamp / 1000) &gt; 1800
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Reitti location fix for {{ $labels.user }} is stale"
+</code></pre>
+
+<p>Warning: This will expose your API token on various <a href="https://jfrog.com/blog/dont-let-prometheus-steal-your-fire/">Prometheus endpoints</a> and in the JSON Exporter log for <code>--log.level=info</code> and higher. Alternatively, one can move the token to the JSON module definition, limiting the module to one user:</p>
+<pre class="codehilite"><code class="language-yaml">modules:
+  reitti_location:
+    headers:
+      X-API-TOKEN: your-api-token
+</code></pre>
+
 <h3 id="what-can-be-achieved">What Can Be Achieved</h3>
 <ul>
 <li><strong>Automated Monitoring</strong>: Set up scripts that regularly check if your phone is sending location data</li>
@@ -2010,6 +2064,10 @@ curl https://your-reitti-instance/api/v1/latest-location?token=your-api-token
         
         <a href="#uptime-kuma" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#uptime-kuma');">
             Uptime Kuma
+        </a>
+        
+        <a href="#prometheus-json-exporter" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#prometheus-json-exporter');">
+            Prometheus JSON Exporter
         </a>
         
         
