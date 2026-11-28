@@ -112,6 +112,66 @@ You can monitor your location tracking reliability using [Uptime Kuma](https://g
 
 If no recent location data is available, the calculated age will exceed your threshold and Uptime Kuma will trigger an alert.
 
+#### Prometheus JSON Exporter
+
+Location tracking monitoring can be archived with [Prometheus](https://prometheus.io/) and [JSON Exporter](https://github.com/prometheus-community/json_exporter) as well.
+
+`json.yml`:
+```yaml
+modules:
+  reitti_location:
+    metrics:
+    - name: reitti_location_accuracy
+      help: Location fix accuracy in meters
+      valuetype: gauge
+      path: "{.point.accuracyMeters}"
+    - name: reitti_location_timestamp
+      help: Unix timestamp of the last location fix in milliseconds
+      valuetype: gauge
+      path: "{.measurements.timestampMs}"
+```
+
+`prometheus.yml`:
+```yaml
+scrape_configs:
+- job_name: reitti_location
+  metrics_path: /probe
+  params:
+      module: [reitti_location]
+  static_configs:
+    - targets:
+      - "https://your-reitti-instance/api/v1/latest-location?token=your-api-token"
+      labels:
+        user: 'optional-username'
+  relabel_configs:
+    - source_labels: [__address__]
+      target_label: __param_target
+    - target_label: __address__
+      replacement: 127.0.0.1:7979
+```
+
+`alert.rules.yml`:
+```yaml
+groups:
+- name: reitti.rules
+  rules:
+  - alert: ReittiLocationFixStale
+    expr: (time() - reitti_location_timestamp / 1000) > 1800
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Reitti location fix for {{ $labels.user }} is stale"
+```
+
+Warning: This will expose your API token on various [Prometheus endpoints](https://jfrog.com/blog/dont-let-prometheus-steal-your-fire/) and in the JSON Exporter log for `--log.level=info` and higher. Alternatively, one can move the token to the JSON module definition, limiting the module to one user:
+```yaml
+modules:
+  reitti_location:
+    headers:
+      X-API-TOKEN: your-api-token
+```
+
 ### What Can Be Achieved
 
 - **Automated Monitoring**: Set up scripts that regularly check if your phone is sending location data
