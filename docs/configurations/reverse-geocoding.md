@@ -313,6 +313,11 @@ For users who require the highest level of privacy, **self-hosting** a geocoding
     - Requires significant resources
     - [Self-hosting instructions](https://nominatim.org/release-docs/latest/admin/Installation/)
 
+4. **GridPin**
+    - One data file per country; only the countries it has a file for get addresses
+    - Add it as a GeoJSON service with the URL `http://<host>:8080/reverse?format=geocodejson&lat={lat}&lon={lng}&zoom=18&addressdetails=1`
+    - [Setup and the list of countries](https://gridpin.dev/reitti-reverse-geocoding)
+
 **Benefits of Self-hosting:**
 
 - **Complete Control:** Your location data never leaves your infrastructure
