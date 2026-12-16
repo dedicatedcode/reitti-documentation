@@ -1367,7 +1367,7 @@
 <script>
     const updatedAt = document.getElementById("updated_at");
     if (updatedAt) {
-        const date = new Date('2026-03-26T06:41:55+01:00');
+        const date = new Date('2026-12-16T11:38:09+01:00');
         updatedAt.textContent = date.toLocaleDateString();
     }
 </script>
@@ -1387,6 +1387,11 @@
 <li><code>timezone</code>  – Optional. IANA time‑zone identifier (e.g. <code>Europe/Berlin</code>). If omitted, UTC is assumed.  </li>
 <li><code>minLat</code>, <code>maxLat</code>, <code>minLng</code>, <code>maxLng</code> – Optional. Bounding‑box coordinates (decimal degrees) to filter visits to a geographic area.</li>
 </ul>
+<p>The <code>place.name</code>, <code>place.address</code>, <code>place.city</code>, <code>place.countryCode</code> and <code>place.type</code> values describe the place at
+the <strong>end of the requested range</strong>. When the place has a name history (Paikka with a history-enabled dataset, see
+<a href="../../configurations/reverse-geocoding/#historical-place-names">Reverse Geocoding</a>), a range that ends after a
+rename returns the new name even if the visit itself happened before the rename. Without history, the current name
+is returned.</p>
 <h3 id="usage">Usage</h3>
 <pre class="codehilite"><code class="language-bash">curl -H "X-API-TOKEN: your-api-token" \
   "https://your-reitti-instance/api/v1/visits?startDate=2025-12-20&amp;endDate=2025-12-20&amp;timezone=Europe/Berlin&amp;minLat=53.80024529393479&amp;maxLat=53.941538066746006&amp;minLng=10.284576416015627&amp;maxLng=11.075592041015627"

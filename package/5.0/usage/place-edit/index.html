@@ -1402,7 +1402,7 @@
 <script>
     const updatedAt = document.getElementById("updated_at");
     if (updatedAt) {
-        const date = new Date('2026-09-12T07:22:58+02:00');
+        const date = new Date('2026-12-16T11:38:09+01:00');
         updatedAt.textContent = date.toLocaleDateString();
     }
 </script>
@@ -1447,15 +1447,67 @@ focuses the place on the map, so you can edit it right away.</p>
 <li><strong>Country</strong>: Select from available countries</li>
 <li><strong>Category</strong>: Choose a category for the place</li>
 </ul>
+<p>These fields describe the place <strong>now</strong>. Saving the form updates the period that is valid at the current time
+(and the place's current state in lists, statistics and the map). Older periods are edited in the
+<a href="#name-history">Name History</a> panel, which only appears when a place has more than one period.</p>
 <h3 id="reverse-geocoding-a-place">Reverse Geocoding a Place</h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/edit-place-reverse-geocoding.png" data-title="Reverse Geocoding a place" data-desc-position="bottom"><img alt="Reverse Geocoding a place" src="../../img/edit-place-reverse-geocoding.png"></a></p>
 <p>When a place is selected, press the <strong>Geocode</strong> button to reverse geocode the place with all configured reverse
 geocoders (see <a href="../../configurations/reverse-geocoding/">Reverse Geocoding</a>). The results are displayed in a list grouped
 by reverse geocoder, so you can compare what each service found for the place's location.</p>
-<p>Press <strong>Apply</strong> on a result to copy the parsed response into the input fields of the place, such as name, address,
-city, and country. Review the applied values and save the place as usual.</p>
+<p>Press <strong>Apply</strong> on a result to use that result for the place. Reitti applies the name, address, city, country and
+category, stores the OSM object identity and — when the geocoder provides one — its name history (see
+<a href="#name-history">Name History</a>). Applying a result is not a custom rename: it replaces the values of the period
+that is valid now with the geocoder's values. The form reloads with the applied values, which you can still
+adjust and save.</p>
+<p>Results that carry a history timeline are marked with a badge such as <strong>5 historical versions</strong>. The badge is
+shown for geocoders that support historical data (currently Paikka with a history-enabled dataset) and helps you
+pick a result whose timeline you want to keep.</p>
+<h4 id="loading-a-boundary-from-a-result">Loading a boundary from a result</h4>
+<p>When a geocoder returns a boundary polygon for a result, the result shows a <strong>Load Boundary</strong> button next to
+<strong>Apply</strong>. Pressing it replaces the place's polygon with the boundary the geocoder found for that result — for
+example the administrative outline of a region or municipality, which is often more accurate than a hand-drawn
+polygon. The boundary is loaded into the polygon editor without saving, so you can review it on the map and adjust
+it before pressing <strong>Save</strong>.</p>
+<p>Currently only Paikka returns boundaries (see <a href="../../configurations/reverse-geocoding/">Reverse Geocoding</a>). Results
+from other geocoders, or results without a polygon, do not show the button.</p>
+<h3 id="name-history">Name History</h3>
+<p><span class="badge badge-normal version-badge"><span class="sep"> [</span><span class="title">since</span><span class="sep"> : </span><span class="value">v5.14.0</span><span class="sep">] </span></span></p>
+<p>When a place has more than one name, category or address period, a <strong>Name history (N entries)</strong> link appears under
+the <strong>Category</strong> field. It opens a dedicated panel next to the form.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/edit-place-name-history.png" data-title="Place name history panel" data-desc-position="bottom"><img alt="Place name history panel" src="../../img/edit-place-name-history.png"></a></p>
+<p>Each row shows one period:</p>
+<ul>
+<li><strong>Validity</strong> — <code>2015-03-01 - 2020-06-12</code>, <code>since 2020-06-12</code>, or <code>all time</code> when the period is open on both ends</li>
+<li><strong>Name</strong>, <strong>category</strong> and, when known, the address of that period</li>
+<li><strong>custom</strong> for periods you created, <strong>overridden</strong> for periods that are covered by one of your custom periods</li>
+</ul>
+<h4 id="editing-a-period">Editing a period</h4>
+<p>Open <strong>Customise</strong> on a row to edit the name, address, city, country and category of exactly that period. Saving
+creates a custom period with the validity of the underlying period; the default values are whatever the geocoder
+reported. Press <strong>Reset</strong> next to <strong>Save</strong> to remove a custom period again and fall back to the imported name.</p>
+<p>A period that is already covered by a custom period is shown greyed out and cannot be edited, because a second
+custom period for the same time range would overlap. Reset the custom period first if you want to change your mind.</p>
+<h4 id="how-it-connects-to-the-rest-of-reitti">How it connects to the rest of Reitti</h4>
+<ul>
+<li>The current period <strong>is</strong> the place you see in the form. Saving the form updates it, and editing the newest
+  period updates the form — both views always show the same name, category, address and city.</li>
+<li>Older periods only affect how the past is displayed.</li>
+<li>Timeline entries, the map tooltip and the visit dialogs show the name and category that were valid at the <strong>end
+  of the selected date range</strong>, not the name at the moment of the visit. This keeps a day consistent with itself.</li>
+<li>A custom name for the whole place (created before the history feature existed, or when a place is re-created)
+  is stored as a custom period covering the current time range.</li>
+</ul>
+<h4 id="loading-history-for-existing-places">Loading history for existing places</h4>
+<p>History arrives with geocoding. Places that were geocoded before you enabled historical data have no timeline
+yet, and Reitti does not fetch it on its own. Use <strong>Settings &gt; Places &gt; Load Place History</strong> to queue a background
+job that fetches the name history for all places that do not have it yet. Progress is shown in
+<strong>Settings &gt; Job Status</strong>.</p>
+<p>Places without any history look and behave exactly as before: no link, no panel, just the form fields.</p>
 <h3 id="polygon-boundaries">Polygon Boundaries</h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/edit-place.png" data-title="Showing the polygon boundaries of a place" data-desc-position="bottom"><img alt="Showing the polygon boundaries of a place" src="../../img/edit-place.png"></a></p>
+<p>Instead of drawing a polygon by hand, you can load the boundary that a geocoder returned for the place — see
+<a href="#loading-a-boundary-from-a-result">Loading a boundary from a result</a>.</p>
 <h4 id="adding-polygon-boundaries">Adding Polygon Boundaries</h4>
 <ol>
 <li>Click on the map to add points</li>
@@ -2052,6 +2104,32 @@ suppressed visit — triggers a recalculation job. You can monitor the progress 
         <a href="#reverse-geocoding-a-place" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#reverse-geocoding-a-place');">
             Reverse Geocoding a Place
         </a>
+        
+        
+        <a href="#loading-a-boundary-from-a-result" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#loading-a-boundary-from-a-result');">
+            Loading a boundary from a result
+        </a>
+        
+        
+
+        
+        <a href="#name-history" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#name-history');">
+            Name History
+        </a>
+        
+        
+        <a href="#editing-a-period" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#editing-a-period');">
+            Editing a period
+        </a>
+        
+        <a href="#how-it-connects-to-the-rest-of-reitti" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#how-it-connects-to-the-rest-of-reitti');">
+            How it connects to the rest of Reitti
+        </a>
+        
+        <a href="#loading-history-for-existing-places" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#loading-history-for-existing-places');">
+            Loading history for existing places
+        </a>
+        
         
 
         

@@ -45,6 +45,10 @@ When editing a place, you can modify the following fields:
 - **Country**: Select from available countries
 - **Category**: Choose a category for the place
 
+These fields describe the place **now**. Saving the form updates the period that is valid at the current time
+(and the place's current state in lists, statistics and the map). Older periods are edited in the
+[Name History](#name-history) panel, which only appears when a place has more than one period.
+
 ### Reverse Geocoding a Place
 ![Reverse Geocoding a place](../img/edit-place-reverse-geocoding.png)
 
@@ -52,11 +56,75 @@ When a place is selected, press the **Geocode** button to reverse geocode the pl
 geocoders (see [Reverse Geocoding](../configurations/reverse-geocoding.md)). The results are displayed in a list grouped
 by reverse geocoder, so you can compare what each service found for the place's location.
 
-Press **Apply** on a result to copy the parsed response into the input fields of the place, such as name, address,
-city, and country. Review the applied values and save the place as usual.
+Press **Apply** on a result to use that result for the place. Reitti applies the name, address, city, country and
+category, stores the OSM object identity and — when the geocoder provides one — its name history (see
+[Name History](#name-history)). Applying a result is not a custom rename: it replaces the values of the period
+that is valid now with the geocoder's values. The form reloads with the applied values, which you can still
+adjust and save.
+
+Results that carry a history timeline are marked with a badge such as **5 historical versions**. The badge is
+shown for geocoders that support historical data (currently Paikka with a history-enabled dataset) and helps you
+pick a result whose timeline you want to keep.
+
+#### Loading a boundary from a result
+
+When a geocoder returns a boundary polygon for a result, the result shows a **Load Boundary** button next to
+**Apply**. Pressing it replaces the place's polygon with the boundary the geocoder found for that result — for
+example the administrative outline of a region or municipality, which is often more accurate than a hand-drawn
+polygon. The boundary is loaded into the polygon editor without saving, so you can review it on the map and adjust
+it before pressing **Save**.
+
+Currently only Paikka returns boundaries (see [Reverse Geocoding](../configurations/reverse-geocoding.md)). Results
+from other geocoders, or results without a polygon, do not show the button.
+
+### Name History
+|since|v5.14.0|.version-badge|
+
+When a place has more than one name, category or address period, a **Name history (N entries)** link appears under
+the **Category** field. It opens a dedicated panel next to the form.
+
+![Place name history panel](../img/edit-place-name-history.png)
+
+Each row shows one period:
+
+- **Validity** — `2015-03-01 - 2020-06-12`, `since 2020-06-12`, or `all time` when the period is open on both ends
+- **Name**, **category** and, when known, the address of that period
+- **custom** for periods you created, **overridden** for periods that are covered by one of your custom periods
+
+#### Editing a period
+
+Open **Customise** on a row to edit the name, address, city, country and category of exactly that period. Saving
+creates a custom period with the validity of the underlying period; the default values are whatever the geocoder
+reported. Press **Reset** next to **Save** to remove a custom period again and fall back to the imported name.
+
+A period that is already covered by a custom period is shown greyed out and cannot be edited, because a second
+custom period for the same time range would overlap. Reset the custom period first if you want to change your mind.
+
+#### How it connects to the rest of Reitti
+
+- The current period **is** the place you see in the form. Saving the form updates it, and editing the newest
+  period updates the form — both views always show the same name, category, address and city.
+- Older periods only affect how the past is displayed.
+- Timeline entries, the map tooltip and the visit dialogs show the name and category that were valid at the **end
+  of the selected date range**, not the name at the moment of the visit. This keeps a day consistent with itself.
+- A custom name for the whole place (created before the history feature existed, or when a place is re-created)
+  is stored as a custom period covering the current time range.
+
+#### Loading history for existing places
+
+History arrives with geocoding. Places that were geocoded before you enabled historical data have no timeline
+yet, and Reitti does not fetch it on its own. Use **Settings > Places > Load Place History** to queue a background
+job that fetches the name history for all places that do not have it yet. Progress is shown in
+**Settings > Job Status**.
+
+Places without any history look and behave exactly as before: no link, no panel, just the form fields.
 
 ### Polygon Boundaries
 ![Showing the polygon boundaries of a place](../img/edit-place.png)
+
+Instead of drawing a polygon by hand, you can load the boundary that a geocoder returned for the place — see
+[Loading a boundary from a result](#loading-a-boundary-from-a-result).
+
 #### Adding Polygon Boundaries
 1. Click on the map to add points
 2. Each click creates a vertex in the polygon
