@@ -32,6 +32,7 @@ Reitti provides a comprehensive set of features for personal location tracking a
 - **Multiple Geocoding Services**: Support for custom geocoding providers (Nominatim, etc.)
 - **Automatic Address Resolution**: Convert coordinates to human-readable addresses
 - **Service Management**: Configure multiple geocoding services with automatic failover
+- **Historical Place Data**: In combination with [Paikka](https://www.dedicatedcode.com/projects/paikka/), Reitti keeps the name and category timeline of every place and displays the state that was valid at the end of the selected date range. [Learn more](../configurations/reverse-geocoding.md#historical-place-names)
 
 #### Customization & Localization
 - **Multi-language Support**: Available in English, Finnish, German, and French
