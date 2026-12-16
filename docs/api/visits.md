@@ -16,6 +16,12 @@ GET https://your-reitti-instance/api/v1/visits?startDate={YYYY-MM-DD}&endDate={Y
 * `timezone`  – Optional. IANA time‑zone identifier (e.g. `Europe/Berlin`). If omitted, UTC is assumed.  
 * `minLat`, `maxLat`, `minLng`, `maxLng` – Optional. Bounding‑box coordinates (decimal degrees) to filter visits to a geographic area.
 
+The `place.name`, `place.address`, `place.city`, `place.countryCode` and `place.type` values describe the place at
+the **end of the requested range**. When the place has a name history (Paikka with a history-enabled dataset, see
+[Reverse Geocoding](../configurations/reverse-geocoding.md#historical-place-names)), a range that ends after a
+rename returns the new name even if the visit itself happened before the rename. Without history, the current name
+is returned.
+
 ### Usage
 
 ```bash

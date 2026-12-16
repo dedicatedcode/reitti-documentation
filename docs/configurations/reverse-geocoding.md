@@ -59,6 +59,48 @@ Paikka is a specialized reverse geocoding service designed specifically for Reit
 - Service is provided on a best-effort basis
 - Please use responsibly to ensure fair access for all users
 
+#### Historical Place Names
+
+Paikka can return the OpenStreetMap edit history of a place: the names, categories and addresses it had over
+time, including states that no longer exist today. Reitti uses this to show a place with the name it had when you
+visited it, instead of always showing today's name.
+
+This requires a Paikka instance whose dataset was imported **with history** (see the Paikka documentation,
+[Historical Import](https://www.dedicatedcode.com/projects/paikka/installation/#historical-import-optional)).
+Against a normal Paikka dataset, or the public instance before it was re-imported with history, everything
+degrades gracefully: the current state is stored as a single period and nothing else changes.
+
+**Load Historical Data**
+
+When editing a Paikka service, the **Load Historical Data** switch is enabled by default. It makes Reitti ask
+Paikka for the timeline (`history=merged`) with every reverse geocoding request. Turn it off if your Paikka
+dataset has no history, or if you want to keep responses small.
+
+Reitti consolidates the returned timeline before storing it: consecutive states with the same name, category and
+city are merged, so address spelling changes do not create a new period. A category change (for example a
+restaurant becoming a hotel), a city change or a real rename does.
+
+**Where the history is used**
+
+- The timeline and the map show the name and category that were valid at the end of the selected date range.
+- The visit metadata overlay and delete dialog use the same instant, so the whole day is consistent.
+- The Place Editor shows a **Name history** panel when a place has more than one period; see
+  [Place Editor](../usage/place-edit.md#name-history).
+- The place form edits the period that is valid now — the current state and the newest period are the same thing.
+
+**Boundaries from geocoding results**
+
+When Paikka has a boundary for a place, the geocoding result carries its polygon. In the
+[Place Editor](../usage/place-edit.md), such results show a **Load Boundary** button that puts that polygon into the
+editor, so you can use the authoritative administrative boundary instead of drawing one yourself.
+
+**Loading history for existing places**
+
+History is stored when a place is geocoded, so places geocoded earlier have no timeline. The **Load Place
+History** action on **Settings > Places** queues a background job that fetches the timeline for every place that
+does not have it yet. It does not touch names, categories or boundaries, and it is safe to run again later (for
+example after switching to a Paikka instance that now serves history).
+
 ### Nominatim
 
 Nominatim is a widely used open-source geocoding service based on OpenStreetMap data. It provides comprehensive geocoding capabilities with support for multiple languages and detailed address information.
@@ -232,6 +274,19 @@ This feature allows you to schedule geocoding for all places that currently lack
 2. The system will scan and queue all ungeocoded places
 3. Processing happens in the background via job queue
 4. Monitor progress in **Settings > Job Status**
+
+### Load Place History
+
+The **Load Place History** action fetches the name history for every place that does not have it yet. It is
+useful after enabling Paikka with a history-enabled dataset, or after the dataset was re-imported with history.
+The job only stores timelines and OSM identities; it never changes the current name, category or boundary of a
+place, and it skips places whose history is already loaded.
+
+**Process:**
+
+1. Click the "Load History" button in the **Load Place History** card
+2. Reitti queues a background job with the number of affected places
+3. Monitor progress in **Settings > Job Status**
 
 ### Clear All Geocoding Information
 
