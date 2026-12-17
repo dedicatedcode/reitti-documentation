@@ -14,11 +14,11 @@
     
 
 
-<title>Home-Assistant</title>
+<title>Home Assistant Integration</title>
 
 
 
-<meta name="description" content="Connect Home-Assistant to Reitti">
+<meta name="description" content="Connect Home Assistant to Reitti and push device tracker positions into your timeline">
 
 
 
@@ -33,11 +33,11 @@
 
 <!-- Open Graph (Facebook, LinkedIn) -->
 
-<meta property="og:title" content="Home-Assistant">
+<meta property="og:title" content="Home Assistant Integration">
 
 
 
-<meta property="og:description" content="Connect Home-Assistant to Reitti">
+<meta property="og:description" content="Connect Home Assistant to Reitti and push device tracker positions into your timeline">
 
 
 
@@ -50,11 +50,11 @@
 
 <!-- Twitter Card -->
 
-<meta name="twitter:title" content="Home-Assistant">
+<meta name="twitter:title" content="Home Assistant Integration">
 
 
 
-<meta name="twitter:description" content="Connect Home-Assistant to Reitti">
+<meta name="twitter:description" content="Connect Home Assistant to Reitti and push device tracker positions into your timeline">
 
 
 
@@ -65,9 +65,9 @@
   {
     "@context": "https://schema.org",
     "@type": "Article",
-    "headline": "Home-Assistant",
+    "headline": "Home Assistant Integration",
     "url": "https://www.dedicatedcode.com/projects/reitti/5.0/integrations/home-assistant/",
-    "description": "Connect Home-Assistant to Reitti",
+    "description": "Connect Home Assistant to Reitti and push device tracker positions into your timeline",
     
     
     
@@ -882,7 +882,7 @@
     <a data-slot="sidebar-menu-button" data-active="true" data-sidebar="menu-button" data-size="default" href="./" class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&amp;&gt;span:last-child]:truncate [&amp;&gt;svg]:size-4 [&amp;&gt;svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
         
-        Home-Assistant
+        Home Assistant Integration
         
 
         
@@ -1363,7 +1363,7 @@
     <div class="flex flex-col gap-2">
       <div id="page-header" class="flex items-start justify-between">
         <h1 class="scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl">
-          Home-Assistant
+          Home Assistant Integration
         </h1>
 
         <div class="flex items-center gap-2 pt-1.5">
@@ -1402,7 +1402,7 @@
 <script>
     const updatedAt = document.getElementById("updated_at");
     if (updatedAt) {
-        const date = new Date('2026-03-27T12:09:12+01:00');
+        const date = new Date('2026-12-17T06:56:55+01:00');
         updatedAt.textContent = date.toLocaleDateString();
     }
 </script>
@@ -1411,14 +1411,57 @@
     </div>
   </div>
   <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
-    <h2 id="connecting-home-assistant-to-reitti">Connecting Home-Assistant to Reitti</h2>
-<p>There is no official integration for connecting Reitti to Home-Assistant. However, multiple users have successfully pushed location data from Home-Assistant into Reitti using the ingestion endpoint.</p>
-<h3 id="using-the-ingestion-endpoint">Using the Ingestion Endpoint</h3>
-<p>You can manually configure Home-Assistant to send data to Reitti's API ingestion endpoint. Refer to Reitti's API documentation for details on the endpoint and required parameters.</p>
-<h3 id="third-party-integration">Third-Party Integration</h3>
-<p>A community fork of the <a href="https://github.com/karldonteljames/reitti-HAIntegration">karldonteljames/reitti-HAIntegration</a> repository provides an integration. The updated fork is available at <a href="https://github.com/myakove/reitti-HAIntegration">myakove/reitti-HAIntegration</a>, which includes instructions for installation using HACS (Home Assistant Community Store).</p>
+    <p>Reitti has no official Home Assistant integration of its own, but location data can be pushed from Home Assistant into
+Reitti in a few different ways. Which one fits depends on what you already track where.</p>
+<h3 id="reitti-tracker">Reitti Tracker</h3>
+<p><a href="https://github.com/EdgarM73/reitti-ha-bridge">EdgarM73/reitti-ha-bridge</a> provides a Home Assistant custom component
+called <strong>Reitti Tracker</strong> that pushes the position of a <code>device_tracker</code> to Reitti through the OwnTracks ingestion
+endpoint. It is a good fit if the Home Assistant Companion App already tracks your phone and you do not want to run a
+second tracking app just for Reitti.</p>
+<p><strong>Installation</strong></p>
+<ol>
+<li>Add <code>https://github.com/EdgarM73/reitti-ha-bridge</code> as a custom repository in the HACS Marketplace, category
+   <em>Integration</em>, and install <strong>Reitti Tracker</strong>. Alternatively, copy <code>custom_components/reitti_tracker</code> into your
+   Home Assistant <code>config/custom_components/</code> folder manually.</li>
+<li>Restart Home Assistant.</li>
+<li>Add the integration under <strong>Settings &gt; Devices &amp; services &gt; Add integration &gt; Reitti Tracker</strong>.</li>
+</ol>
+<p><strong>Configuration</strong></p>
+<ul>
+<li><strong>URL</strong>: the address of your Reitti server, for example <code>https://reitti.example.com</code>.</li>
+<li><strong>API token</strong>: create one in Reitti under <strong>Settings &gt; API Tokens</strong>. The token must have a device attached,
+  otherwise Reitti answers with HTTP 500 (<code>Token has no device attached</code>).</li>
+<li><strong>Device tracker</strong>: the entity whose position should be forwarded.</li>
+</ul>
+<p>The integration sends the current position at a configurable check interval (default 30 seconds) and only reports again
+when the position actually changed, so a phone lying still does not produce dozens of duplicate points. A tolerance for
+the same position filters out GPS jitter, and an optional maximum inaccuracy drops coarse network-based fixes that
+would otherwise scatter the timeline. Points are buffered until Reitti has accepted them, so a short Reitti outage
+does not lose data, and a <code>reitti_tracker.push_now</code> service sends the current position on demand.</p>
+<p>Every report carries latitude, longitude, altitude, accuracy and a timestamp, plus battery level, speed, course and
+vertical accuracy when the tracker provides them. The integration also exposes sensors for its status (<code>ok</code>,
+<code>unreachable</code>, <code>rejected</code> or <code>auth_failed</code>), the last successful push, and the number of buffered points.</p>
+<h3 id="alternative-hacs-integration">Alternative HACS Integration</h3>
+<p>A community fork of the <a href="https://github.com/karldonteljames/reitti-HAIntegration">karldonteljames/reitti-HAIntegration</a>
+repository is available at <a href="https://github.com/myakove/reitti-HAIntegration">myakove/reitti-HAIntegration</a>. It comes
+with instructions for installation using HACS.</p>
+<h3 id="using-the-ingestion-endpoint-manually">Using the Ingestion Endpoint Manually</h3>
+<p>You can also configure Home Assistant to send location data to Reitti's ingestion endpoint directly, without a
+dedicated component. For example, a Home Assistant automation can POST a JSON payload to
+<code>/api/v1/ingest/owntracks</code> whenever a sensor updates. See the <a href="../../api/ingest/">Ingest Data API</a> for the endpoint,
+the required parameters and an example request.</p>
 <h3 id="troubleshooting">Troubleshooting</h3>
-<p>If you encounter any issues, feel free to reach out for support via <a href="https://github.com/dedicatedcode/reitti">GitHub</a>.</p>
+<ul>
+<li><strong>Reitti answers with HTTP 500 (<code>Token has no device attached</code>).</strong> The API token has no device assigned. Attach a
+  device to the token in Reitti under <strong>Settings &gt; API Tokens</strong>.</li>
+<li><strong>Reitti answers with 401 or 403.</strong> The token is invalid or was revoked. Create a new token and update the
+  integration.</li>
+<li><strong>No points arrive.</strong> Check the integration status sensor, and verify that Home Assistant can reach the Reitti URL
+  (including any reverse proxy in between). See <a href="../../infrastructure/reverse-proxy/">Reverse Proxy</a> for common
+  setup issues.</li>
+</ul>
+<p>If you run into trouble with one of the community components, reach out on
+<a href="https://github.com/dedicatedcode/reitti">GitHub</a>.</p>
   </div>
   
   <script>
@@ -1701,7 +1744,7 @@
                         
                         <a class="text-2xl font-medium" href="./">
                             
-                            Home-Assistant
+                            Home Assistant Integration
                             
                         </a>
                         
@@ -1898,14 +1941,20 @@
         
         
         
-        <a href="#using-the-ingestion-endpoint" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#using-the-ingestion-endpoint');">
-            Using the Ingestion Endpoint
+        <a href="#reitti-tracker" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#reitti-tracker');">
+            Reitti Tracker
         </a>
         
 
         
-        <a href="#third-party-integration" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#third-party-integration');">
-            Third-Party Integration
+        <a href="#alternative-hacs-integration" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#alternative-hacs-integration');">
+            Alternative HACS Integration
+        </a>
+        
+
+        
+        <a href="#using-the-ingestion-endpoint-manually" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="2" onclick="deferSetActiveTocLink('#using-the-ingestion-endpoint-manually');">
+            Using the Ingestion Endpoint Manually
         </a>
         
 
