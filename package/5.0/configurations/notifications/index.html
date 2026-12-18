@@ -782,6 +782,23 @@
             
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button" data-size="default" href="../supporters/" class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&amp;&gt;span:last-child]:truncate [&amp;&gt;svg]:size-4 [&amp;&gt;svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Supporters
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button" data-size="default" href="../transportation-modes/" class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&amp;&gt;span:last-child]:truncate [&amp;&gt;svg]:size-4 [&amp;&gt;svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
         
@@ -1402,7 +1419,7 @@
 <script>
     const updatedAt = document.getElementById("updated_at");
     if (updatedAt) {
-        const date = new Date('2026-11-07T05:26:22+01:00');
+        const date = new Date('2026-12-18T10:44:18+01:00');
         updatedAt.textContent = date.toLocaleDateString();
     }
 </script>
@@ -1614,7 +1631,7 @@ volumes:
 <li>External channels (ntfy, Apprise) need an <strong>absolute</strong> URL. Reitti therefore only attaches a click URL to external notifications when <code>ADVERTISE_URI</code> is configured (see <a href="../../infrastructure/docker-config/#server-and-context-path">Docker Configuration</a>). Without it, external notifications simply have no click action.</li>
 </ul>
 <h3 id="server-configuration">Server Configuration</h3>
-<p>These settings are instance-wide and are set in your <code>application.properties</code>. When running Reitti with Docker Compose, only the first two can be overridden through environment variables (see <a href="../../infrastructure/docker-config/#notifications">Docker Configuration</a>).</p>
+<p>These settings are instance-wide and are set in your <code>application.properties</code>. When running Reitti with Docker Compose, the update-check <code>enabled</code> flag and its URL can be overridden through environment variables (see <a href="../../infrastructure/docker-config/#notifications">Docker Configuration</a>).</p>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -1641,8 +1658,8 @@ volumes:
 </tr>
 <tr>
 <td style="text-align: left;"><code>reitti.notifications.update-check.url</code></td>
-<td style="text-align: left;">URL of the JSON endpoint that returns the latest release. Points to the official Reitti repository and only needs changing for air-gapped or mirrored setups.</td>
-<td style="text-align: left;"><code>https://api.github.com/repos/dedicatedcode/reitti/releases/latest</code></td>
+<td style="text-align: left;">URL of the JSON version manifest that returns the latest release. Served from the official Reitti static domain; only needs changing for air-gapped or mirrored setups. Docker: <code>REITTI_NOTIFICATIONS_UPDATE_CHECK_URL</code>.</td>
+<td style="text-align: left;"><code>https://static.reitti.dev/version.json</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reitti.notifications.jobs.completion-min-duration-minutes</code></td>
@@ -1668,7 +1685,7 @@ volumes:
 </table></div>
 <div class="admonition hint">
 <p class="admonition-title">Self-hosted version check</p>
-<p>If your server cannot reach <code>api.github.com</code>, point <code>reitti.notifications.update-check.url</code> to a JSON endpoint that answers with a <code>tag_name</code> field in the same shape as the <a href="https://docs.github.com/en/rest/releases/releases#get-the-latest-release">GitHub latest release API</a>. A version is announced when its <code>tag_name</code> is newer than the running version. Version comparison ignores a leading <code>v</code> and any suffix after a dash, so <code>v5.8.1</code> and <code>5.8.1-beta1</code> both work.</p>
+<p>By default the check reads a small version manifest from <code>https://static.reitti.dev/version.json</code>. If your server cannot reach that domain, point <code>reitti.notifications.update-check.url</code> at the <a href="https://docs.github.com/en/rest/releases/releases#get-the-latest-release">GitHub latest release API</a> (<code>https://api.github.com/repos/dedicatedcode/reitti/releases/latest</code>) or at any other JSON endpoint — it only needs to answer with a <code>tag_name</code> field in the same shape. A version is announced when its <code>tag_name</code> is newer than the running version. Version comparison ignores a leading <code>v</code> and any suffix after a dash, so <code>v5.8.1</code> and <code>5.8.1-beta1</code> both work.</p>
 </div>
 <h3 id="troubleshooting">Troubleshooting</h3>
 <ul>
@@ -1916,6 +1933,12 @@ volumes:
                         <a class="text-2xl font-medium" href="../spatial-coverage/">
                             
                             Spatial Coverage
+                            
+                        </a>
+                        
+                        <a class="text-2xl font-medium" href="../supporters/">
+                            
+                            Supporters
                             
                         </a>
                         

@@ -782,6 +782,23 @@
             
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button" data-size="default" href="../../configurations/supporters/" class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&amp;&gt;span:last-child]:truncate [&amp;&gt;svg]:size-4 [&amp;&gt;svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Supporters
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button" data-size="default" href="../../configurations/transportation-modes/" class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&amp;&gt;span:last-child]:truncate [&amp;&gt;svg]:size-4 [&amp;&gt;svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
         
@@ -1402,7 +1419,7 @@
 <script>
     const updatedAt = document.getElementById("updated_at");
     if (updatedAt) {
-        const date = new Date('2026-11-02T19:56:09+01:00');
+        const date = new Date('2026-12-18T10:44:18+01:00');
         updatedAt.textContent = date.toLocaleDateString();
     }
 </script>
@@ -1839,6 +1856,44 @@ variables for quick reference.</p>
 </tbody>
 </table></div>
 <hr>
+<h3 id="supporters">Supporters</h3>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">Description</th>
+<th style="text-align: left;">Default Value</th>
+<th style="text-align: left;">Example Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>REITTI_SUPPORTERS_REMOTE_ENABLED</code></td>
+<td style="text-align: left;">Whether the Supporters page data is fetched from a remote static file so corrections ship without a release. When <code>false</code>, the copy bundled with the image is used. <a href="../../configurations/supporters/">Learn more</a></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;"><code>true</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>REITTI_SUPPORTERS_REMOTE_URL</code></td>
+<td style="text-align: left;">URL of the remote supporters file (a JSON object with <code>supporters</code> and <code>contributors</code> arrays). Points to the official Reitti static domain.</td>
+<td style="text-align: left;"><code>https://static.reitti.dev/supporters.json</code></td>
+<td style="text-align: left;"><code>https://static.reitti.dev/supporters.json</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>REITTI_SUPPORTERS_CACHE_TTL_HOURS</code></td>
+<td style="text-align: left;">How long (in hours) a fetched copy is kept in memory before it is revalidated with the remote server via <code>ETag</code>. Set to <code>0</code> to revalidate on every page view.</td>
+<td style="text-align: left;"><code>6</code></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>REITTI_SUPPORTERS_TIMEOUT_SECONDS</code></td>
+<td style="text-align: left;">Connect and read timeout in seconds when fetching the remote supporters file.</td>
+<td style="text-align: left;"><code>3</code></td>
+<td style="text-align: left;"><code>5</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
 <h3 id="notifications">Notifications</h3>
 <div class="table-wrapper"><table>
 <thead>
@@ -1861,6 +1916,12 @@ variables for quick reference.</p>
 <td style="text-align: left;">Enables the daily check for newer Reitti releases, which notifies administrators when a new version is available. <a href="../../configurations/notifications/#the-new-version-notification">Learn more</a></td>
 <td style="text-align: left;"><code>true</code></td>
 <td style="text-align: left;"><code>true</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>REITTI_NOTIFICATIONS_UPDATE_CHECK_URL</code></td>
+<td style="text-align: left;">URL of the JSON version manifest that returns the latest release. Defaults to the official Reitti static domain; point it at the GitHub releases API or a mirror for air-gapped or mirrored setups. <a href="../../configurations/notifications/#server-configuration">Learn more</a></td>
+<td style="text-align: left;"><code>https://static.reitti.dev/version.json</code></td>
+<td style="text-align: left;"><code>https://api.github.com/repos/dedicatedcode/reitti/releases/latest</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -2193,6 +2254,12 @@ variables for quick reference.</p>
                             
                         </a>
                         
+                        <a class="text-2xl font-medium" href="../../configurations/supporters/">
+                            
+                            Supporters
+                            
+                        </a>
+                        
                         <a class="text-2xl font-medium" href="../../configurations/transportation-modes/">
                             
                             Transportation Mode Detection
@@ -2470,6 +2537,10 @@ variables for quick reference.</p>
         
         <a href="#optional-features" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#optional-features');">
             Optional Features
+        </a>
+        
+        <a href="#supporters" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#supporters');">
+            Supporters
         </a>
         
         <a href="#notifications" class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6" data-active="false" data-depth="3" onclick="deferSetActiveTocLink('#notifications');">

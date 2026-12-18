@@ -134,12 +134,24 @@ variables for quick reference.
 
 ---
 
+### Supporters
+
+| Variable | Description | Default Value | Example Value |
+|:---------|:------------|:--------------|:--------------|
+| `REITTI_SUPPORTERS_REMOTE_ENABLED` | Whether the Supporters page data is fetched from a remote static file so corrections ship without a release. When `false`, the copy bundled with the image is used. [Learn more](../configurations/supporters.md) | `true` | `true` |
+| `REITTI_SUPPORTERS_REMOTE_URL` | URL of the remote supporters file (a JSON object with `supporters` and `contributors` arrays). Points to the official Reitti static domain. | `https://static.reitti.dev/supporters.json` | `https://static.reitti.dev/supporters.json` |
+| `REITTI_SUPPORTERS_CACHE_TTL_HOURS` | How long (in hours) a fetched copy is kept in memory before it is revalidated with the remote server via `ETag`. Set to `0` to revalidate on every page view. | `6` | `0` |
+| `REITTI_SUPPORTERS_TIMEOUT_SECONDS` | Connect and read timeout in seconds when fetching the remote supporters file. | `3` | `5` |
+
+---
+
 ### Notifications
 
 | Variable | Description | Default Value | Example Value |
 |:---------|:------------|:--------------|:--------------|
 | `REITTI_NOTIFICATIONS_ENABLED` | Master switch for the whole notification system. When `false`, no notifications are created at all. | `true` | `true` |
 | `REITTI_NOTIFICATIONS_UPDATE_CHECK_ENABLED` | Enables the daily check for newer Reitti releases, which notifies administrators when a new version is available. [Learn more](../configurations/notifications.md#the-new-version-notification) | `true` | `true` |
+| `REITTI_NOTIFICATIONS_UPDATE_CHECK_URL` | URL of the JSON version manifest that returns the latest release. Defaults to the official Reitti static domain; point it at the GitHub releases API or a mirror for air-gapped or mirrored setups. [Learn more](../configurations/notifications.md#server-configuration) | `https://static.reitti.dev/version.json` | `https://api.github.com/repos/dedicatedcode/reitti/releases/latest` |
 
 All other notification settings (check schedule, job notification threshold, and delivery timeouts) only apply when Reitti runs outside Docker and are documented in [Notifications](../configurations/notifications.md#server-configuration). The per-user part of the notification system — the inbox, notification types, and the ntfy and Apprise channels — is configured in the web UI. See [Notifications](../configurations/notifications.md).
 
