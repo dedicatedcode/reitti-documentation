@@ -145,21 +145,21 @@ Some notifications link back to a relevant page in Reitti, e.g. job notification
 
 ### Server Configuration
 
-These settings are instance-wide and are set in your `application.properties`. When running Reitti with Docker Compose, only the first two can be overridden through environment variables (see [Docker Configuration](../infrastructure/docker-config.md#notifications)).
+These settings are instance-wide and are set in your `application.properties`. When running Reitti with Docker Compose, the update-check `enabled` flag and its URL can be overridden through environment variables (see [Docker Configuration](../infrastructure/docker-config.md#notifications)).
 
 | Property | Description | Default |
 |:---------|:------------|:--------|
 | `reitti.notifications.enabled` | Master switch for the whole notification system. When `false`, no notifications are created at all. | `true` |
 | `reitti.notifications.update-check.enabled` | Enable or disable the periodic new version check. | `true` |
 | `reitti.notifications.update-check.cron` | Cron expression controlling how often the new version check runs. | `0 0 4 * * *` (daily at 4 AM) |
-| `reitti.notifications.update-check.url` | URL of the JSON endpoint that returns the latest release. Points to the official Reitti repository and only needs changing for air-gapped or mirrored setups. | `https://api.github.com/repos/dedicatedcode/reitti/releases/latest` |
+| `reitti.notifications.update-check.url` | URL of the JSON version manifest that returns the latest release. Served from the official Reitti static domain; only needs changing for air-gapped or mirrored setups. Docker: `REITTI_NOTIFICATIONS_UPDATE_CHECK_URL`. | `https://static.reitti.dev/version.json` |
 | `reitti.notifications.jobs.completion-min-duration-minutes` | Minimum duration in minutes a job must run before its completion triggers a "Completed job" notification. Short jobs finish silently. | `5` |
 | `reitti.notifications.device-inactivity.cron` | Cron expression controlling how often Reitti checks configured devices for missing location data. The check always runs and does nothing when no devices are configured. | `0 */15 * * * *` (every 15 minutes) |
 | `reitti.notifications.external.timeout-seconds` | Connect and read timeout in seconds for delivering notifications to ntfy and Apprise. | `10` |
 | `reitti.notifications.external.dispatch-threads` | Number of threads used to deliver notifications to external channels. A slow or hanging external endpoint never blocks Reitti itself. | `4` |
 
 !!! hint "Self-hosted version check"
-    If your server cannot reach `api.github.com`, point `reitti.notifications.update-check.url` to a JSON endpoint that answers with a `tag_name` field in the same shape as the [GitHub latest release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). A version is announced when its `tag_name` is newer than the running version. Version comparison ignores a leading `v` and any suffix after a dash, so `v5.8.1` and `5.8.1-beta1` both work.
+    By default the check reads a small version manifest from `https://static.reitti.dev/version.json`. If your server cannot reach that domain, point `reitti.notifications.update-check.url` at the [GitHub latest release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) (`https://api.github.com/repos/dedicatedcode/reitti/releases/latest`) or at any other JSON endpoint — it only needs to answer with a `tag_name` field in the same shape. A version is announced when its `tag_name` is newer than the running version. Version comparison ignores a leading `v` and any suffix after a dash, so `v5.8.1` and `5.8.1-beta1` both work.
 
 ### Troubleshooting
 
